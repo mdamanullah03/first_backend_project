@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Inventory Management Test</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { margin-bottom: 10px; }
+    h2 { margin-top: 30px; }
+    label { display: block; margin-top: 8px; }
+    input, textarea, select { width: 300px; padding: 4px; }
+    button { margin-top: 10px; padding: 6px 12px; cursor: pointer; }
+    pre { background: #f5f5f5; padding: 10px; max-height: 300px; overflow: auto; }
+    .section { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Inventory Management – API Test</h1>
+
+  <div class="section">
+    <h2>1. Admin Login (Get Token)</h2>
+    <label>
+      Email:
+      <input type="email" id="loginEmail" value="admin@example.com" />
+    </label>
+    <label>
+      Password:
+      <input type="password" id="loginPassword" value="admin123" />
+    </label>
+    <label>
+      <input type="checkbox" id="togglePassword" onclick="togglePasswordVisibility()" />
+      Show password
+    </label>
+    <button onclick="login()">Login</button>
+
+    <h4>Token:</h4>
+    <pre id="tokenOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>2. Create Inventory Category</h2>
+    <label>
+      Name:
+      <input type="text" id="catName" value="Finished Goods" />
+    </label>
+    <label>
+      Description:
+      <input type="text" id="catDescription" value="Top level inventory category" />
+    </label>
+    <label>
+      Sort Order:
+      <input type="number" id="catSortOrder" value="1" />
+    </label>
+    <button onclick="createInventoryCategory()">Create Inventory Category</button>
+
+    <h4>Response:</h4>
+    <pre id="catCreateOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>3. List Inventory Categories (Top-level)</h2>
+    <button onclick="listInventoryCategories()">Get Inventory Categories</button>
+
+    <h4>Categories:</h4>
+    <pre id="catListOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>4. Create Inventory Subcategory</h2>
+    <label>
+      Parent Category ID (parentId):
+      <input type="text" id="subParentId" placeholder="Paste parent _id from response" />
+    </label>
+    <label>
+      Subcategory Name:
+      <input type="text" id="subName" value="Product Line A" />
+    </label>
+    <button onclick="createInventorySubcategory()">Create Inventory Subcategory</button>
+
+    <h4>Response:</h4>
+    <pre id="subCreateOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>5. List Subcategories of a Parent</h2>
+    <label>
+      Parent Category ID:
+      <input type="text" id="subListParentId" placeholder="Same as above parentId" />
+    </label>
+    <button onclick="listInventorySubcategories()">Get Subcategories</button>
+
+    <h4>Subcategories:</h4>
+    <pre id="subListOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>6. Create Product (with Size/Color Variants)</h2>
+    <label>
+      Name:
+      <input type="text" id="prodName" value="Sample Product" />
+    </label>
+    <label>
+      Description:
+      <input type="text" id="prodDescription" value="Test product with variants" />
+    </label>
+    <label>
+      Base Price (for all variants):
+      <input type="number" id="prodPrice" value="100" />
+    </label>
+    <label>
+      Discount Type:
+      <select id="prodDiscountType">
+        <option value="none" selected>None</option>
+        <option value="percentage">Percentage (%)</option>
+        <option value="flat">Flat Amount</option>
+      </select>
+    </label>
+    <label>
+      Discount Value:
+      <input type="number" id="prodDiscountValue" value="0" />
+    </label>
+    <label>
+      Offer Start (optional):
+      <input type="datetime-local" id="prodOfferStart" />
+    </label>
+    <label>
+      Offer End (optional):
+      <input type="datetime-local" id="prodOfferEnd" />
+    </label>
+    <label>
+      Offer Description (optional):
+      <input type="text" id="prodOfferDescription" placeholder="e.g. Diwali sale 10% off" />
+    </label>
+    <label>
+      Category ID:
+      <input type="text" id="prodCategoryId" placeholder="Category _id (optional)" />
+    </label>
+    <label>
+      Subcategory ID:
+      <input type="text" id="prodSubcategoryId" placeholder="Subcategory _id (optional)" />
+    </label>
+    <label>
+      Sizes (comma separated):
+      <input type="text" id="prodSizes" value="S,M,L" />
+    </label>
+    <label>
+      Colors (comma separated):
+      <input type="text" id="prodColors" value="Red,Blue" />
+    </label>
+    <label>
+      Default stock per variant:
+      <input type="number" id="prodVariantStock" value="10" />
+    </label>
+    <button onclick="createProductWithVariants()">Create Product</button>
+
+    <h4>Response:</h4>
+    <pre id="prodCreateOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>7. List Products</h2>
+    <button onclick="listProducts()">Get Products</button>
+
+    <h4>Products:</h4>
+    <pre id="prodListOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>8. Order Management – Order List</h2>
+    <label>
+      Status Filter (optional):
+      <select id="orderStatusFilter">
+        <option value="">All</option>
+        <option value="Pending">Pending</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Shipped">Shipped</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+    </label>
+    <button onclick="listOrders()">Get Orders</button>
+
+    <h4>Orders:</h4>
+    <pre id="orderListOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>9. Order Management – Update Order Status</h2>
+    <label>
+      Order ID:
+      <input type="text" id="orderStatusOrderId" placeholder="Paste order _id here" />
+    </label>
+    <label>
+      New Status:
+      <select id="orderStatusNewStatus">
+        <option value="">Select status</option>
+        <option value="Pending">Pending</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Shipped">Shipped</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+    </label>
+    <button onclick="updateOrderStatus()">Update Status</button>
+
+    <h4>Update Response:</h4>
+    <pre id="orderStatusOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>10. Order Management – Return Request</h2>
+    <label>
+      Order ID:
+      <input type="text" id="orderReturnRequestOrderId" placeholder="Paste order _id here" />
+    </label>
+    <label>
+      Reason (optional):
+      <input type="text" id="orderReturnReason" placeholder="Reason for return" />
+    </label>
+    <label>
+      Refund Amount (optional):
+      <input type="number" id="orderReturnRefundAmount" placeholder="Leave blank for full" />
+    </label>
+    <button onclick="requestOrderReturn()">Request Return</button>
+
+    <h4>Return Request Response:</h4>
+    <pre id="orderReturnRequestOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>11. Order Management – Approve Return</h2>
+    <label>
+      Order ID:
+      <input type="text" id="orderReturnApproveOrderId" placeholder="Paste order _id here" />
+    </label>
+    <label>
+      Refund Amount (optional):
+      <input type="number" id="orderReturnApproveRefundAmount" placeholder="Leave blank to use request amount" />
+    </label>
+    <label>
+      Notes (optional):
+      <input type="text" id="orderReturnApproveNotes" placeholder="Approval notes" />
+    </label>
+    <button onclick="approveOrderReturn()">Approve Return</button>
+
+    <h4>Return Approval Response:</h4>
+    <pre id="orderReturnApproveOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>12. Order Management – Process Refund</h2>
+    <label>
+      Order ID:
+      <input type="text" id="orderRefundOrderId" placeholder="Paste order _id here" />
+    </label>
+    <label>
+      Refund Amount (optional):
+      <input type="number" id="orderRefundAmount" placeholder="Leave blank to use approved amount" />
+    </label>
+    <label>
+      Notes (optional):
+      <input type="text" id="orderRefundNotes" placeholder="Refund notes" />
+    </label>
+    <button onclick="processOrderRefund()">Process Refund</button>
+
+    <h4>Refund Response:</h4>
+    <pre id="orderRefundOutput"></pre>
+  </div>
+  <div class="section">
+    <h2>13. Coupon Management – Create Coupon</h2>
+    <label>
+      Code:
+      <input type="text" id="couponCode" value="NEWYEAR10" />
+    </label>
+    <label>
+      Description:
+      <input type="text" id="couponDescription" value="New year discount" />
+    </label>
+    <label>
+      Discount Type:
+      <select id="couponDiscountType">
+        <option value="percentage" selected>Percentage (%)</option>
+        <option value="flat">Flat Amount</option>
+      </select>
+    </label>
+    <label>
+      Discount Value:
+      <input type="number" id="couponDiscountValue" value="10" />
+    </label>
+    <label>
+      Min Order Amount (optional):
+      <input type="number" id="couponMinOrderAmount" value="0" />
+    </label>
+    <label>
+      Max Discount Amount (optional):
+      <input type="number" id="couponMaxDiscountAmount" value="0" />
+    </label>
+    <label>
+      Start Date (optional):
+      <input type="datetime-local" id="couponStartDate" />
+    </label>
+    <label>
+      End Date (optional):
+      <input type="datetime-local" id="couponEndDate" />
+    </label>
+    <label>
+      Usage Limit (optional):
+      <input type="number" id="couponUsageLimit" value="0" />
+    </label>
+    <label>
+      Active:
+      <select id="couponIsActive">
+        <option value="true" selected>Yes</option>
+        <option value="false">No</option>
+      </select>
+    </label>
+    <button onclick="createCoupon()">Create Coupon</button>
+
+    <h4>Response:</h4>
+    <pre id="couponCreateOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>14. Coupon Management – Validate Coupon</h2>
+    <label>
+      Coupon Code:
+      <input type="text" id="couponValidateCode" placeholder="Enter coupon code" />
+    </label>
+    <label>
+      Order Total:
+      <input type="number" id="couponValidateOrderTotal" value="1000" />
+    </label>
+    <button onclick="validateCoupon()">Validate Coupon</button>
+
+    <h4>Validation Result:</h4>
+    <pre id="couponValidateOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>15. Flash Sales – Active Offers</h2>
+    <button onclick="getFlashSales()">Get Active Flash Sales</button>
+
+    <h4>Flash Sales:</h4>
+    <pre id="flashSalesOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>16. Analytics – Sales Graph</h2>
+    <label>
+      From Date:
+      <input type="date" id="analyticsFrom" />
+    </label>
+    <label>
+      To Date:
+      <input type="date" id="analyticsTo" />
+    </label>
+    <label>
+      Group By:
+      <select id="analyticsGroupBy">
+        <option value="day" selected>Day</option>
+        <option value="week">Week</option>
+        <option value="month">Month</option>
+      </select>
+    </label>
+    <button onclick="loadSalesAnalytics()">Load Sales Analytics</button>
+
+    <h4>Sales Graph:</h4>
+    <canvas id="salesChart" width="600" height="300"></canvas>
+
+    <h4>Raw Data:</h4>
+    <pre id="salesAnalyticsRaw"></pre>
+  </div>
+
+  <div class="section">
+    <h2>17. Analytics – Best Selling Products</h2>
+    <label>
+      From Date:
+      <input type="date" id="bestsellerFrom" />
+    </label>
+    <label>
+      To Date:
+      <input type="date" id="bestsellerTo" />
+    </label>
+    <label>
+      Sort By:
+      <select id="bestsellerSortBy">
+        <option value="quantity" selected>Quantity Sold</option>
+        <option value="revenue">Revenue</option>
+      </select>
+    </label>
+    <label>
+      Limit:
+      <input type="number" id="bestsellerLimit" value="10" min="1" max="100" />
+    </label>
+    <button onclick="loadBestSellingProducts()">Load Best Selling Products</button>
+
+    <h4>Best Selling Products (Table):</h4>
+    <table border="1" cellpadding="4" cellspacing="0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Product ID</th>
+          <th>Product Name</th>
+          <th>Quantity Sold</th>
+          <th>Revenue</th>
+          <th>Order Count</th>
+        </tr>
+      </thead>
+      <tbody id="bestsellerTableBody"></tbody>
+    </table>
+
+    <h4>Raw Data:</h4>
+    <pre id="bestsellerRaw"></pre>
+  </div>
+
+  <div class="section">
+    <h2>18. Analytics – Low Stock Products</h2>
+    <label>
+      Stock Threshold (<=):
+      <input type="number" id="lowStockThreshold" value="5" min="0" />
+    </label>
+    <label>
+      Include Inactive:
+      <select id="lowStockIncludeInactive">
+        <option value="false" selected>No</option>
+        <option value="true">Yes</option>
+      </select>
+    </label>
+    <label>
+      Limit:
+      <input type="number" id="lowStockLimit" value="50" min="1" max="500" />
+    </label>
+    <button onclick="loadLowStockProducts()">Load Low Stock Products</button>
+
+    <h4>Low Stock Products (Table):</h4>
+    <table border="1" cellpadding="4" cellspacing="0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Product ID</th>
+          <th>Product Name</th>
+          <th>Stock</th>
+          <th>Active</th>
+          <th>Category</th>
+          <th>Subcategory</th>
+        </tr>
+      </thead>
+      <tbody id="lowStockTableBody"></tbody>
+    </table>
+
+    <h4>Raw Data:</h4>
+    <pre id="lowStockRaw"></pre>
+  </div>
+
+  <div class="section">
+    <h2>19. Content Management – Banner Slider</h2>
+    <label>
+      Title:
+      <input type="text" id="bannerTitle" value="Main Homepage Banner" />
+    </label>
+    <label>
+      Subtitle (optional):
+      <input type="text" id="bannerSubtitle" value="Seasonal promotion" />
+    </label>
+    <label>
+      Image URL:
+      <input type="text" id="bannerImageUrl" placeholder="https://example.com/banner.jpg" />
+    </label>
+    <label>
+      Link URL (optional):
+      <input type="text" id="bannerLinkUrl" placeholder="https://example.com/landing" />
+    </label>
+    <label>
+      Sort Order:
+      <input type="number" id="bannerSortOrder" value="1" />
+    </label>
+    <label>
+      Start Date (optional):
+      <input type="datetime-local" id="bannerStartDate" />
+    </label>
+    <label>
+      End Date (optional):
+      <input type="datetime-local" id="bannerEndDate" />
+    </label>
+    <label>
+      Active:
+      <select id="bannerIsActive">
+        <option value="true" selected>Yes</option>
+        <option value="false">No</option>
+      </select>
+    </label>
+    <button onclick="createBanner()">Create Banner</button>
+
+    <h4>Create Response:</h4>
+    <pre id="bannerCreateOutput"></pre>
+
+    <button onclick="listBanners()">List All Banners</button>
+    <button onclick="listActiveBanners()">List Active Banners</button>
+
+    <h4>All Banners:</h4>
+    <pre id="bannerListOutput"></pre>
+
+    <h4>Active Banners:</h4>
+    <pre id="bannerActiveOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>20. Content Management – Blogs</h2>
+    <label>
+      Title:
+      <input type="text" id="blogTitle" value="Sample Blog Post" />
+    </label>
+    <label>
+      Slug (optional):
+      <input type="text" id="blogSlug" placeholder="sample-blog-post" />
+    </label>
+    <label>
+      Excerpt (optional):
+      <input type="text" id="blogExcerpt" placeholder="Short summary" />
+    </label>
+    <label>
+      Image URL (optional):
+      <input type="text" id="blogImageUrl" placeholder="https://example.com/blog.jpg" />
+    </label>
+    <label>
+      Tags (comma separated, optional):
+      <input type="text" id="blogTags" placeholder="news,update" />
+    </label>
+    <label>
+      Author Name (optional):
+      <input type="text" id="blogAuthorName" value="Admin" />
+    </label>
+    <label>
+      Content:
+      <textarea id="blogContent" rows="4" cols="50">This is a sample blog content.</textarea>
+    </label>
+    <label>
+      Published:
+      <select id="blogIsPublished">
+        <option value="false" selected>No</option>
+        <option value="true">Yes</option>
+      </select>
+    </label>
+    <label>
+      Published At (optional):
+      <input type="datetime-local" id="blogPublishedAt" />
+    </label>
+    <label>
+      Sort Order:
+      <input type="number" id="blogSortOrder" value="1" />
+    </label>
+    <button onclick="createBlog()">Create Blog</button>
+
+    <h4>Create Response:</h4>
+    <pre id="blogCreateOutput"></pre>
+
+    <button onclick="listBlogsAdmin()">List Blogs (Admin)</button>
+    <button onclick="listBlogsPublic()">List Blogs (Public)</button>
+
+    <h4>Admin Blogs:</h4>
+    <pre id="blogAdminListOutput"></pre>
+
+    <h4>Public Blogs:</h4>
+    <pre id="blogPublicListOutput"></pre>
+  </div>
+
+  <div class="section">
+    <h2>21. Content Management – Testimonials</h2>
+    <label>
+      Customer Name:
+      <input type="text" id="testimonialCustomerName" value="John Doe" />
+    </label>
+    <label>
+      Title / Role (optional):
+      <input type="text" id="testimonialTitle" value="Happy Customer" />
+    </label>
+    <label>
+      Message:
+      <textarea id="testimonialMessage" rows="3" cols="50">Great service and fast delivery!</textarea>
+    </label>
+    <label>
+      Rating (1-5, optional):
+      <input type="number" id="testimonialRating" value="5" min="1" max="5" />
+    </label>
+    <label>
+      Image URL (optional):
+      <input type="text" id="testimonialImageUrl" placeholder="https://example.com/avatar.jpg" />
+    </label>
+    <label>
+      Sort Order:
+      <input type="number" id="testimonialSortOrder" value="1" />
+    </label>
+    <label>
+      Published:
+      <select id="testimonialIsPublished">
+        <option value="true" selected>Yes</option>
+        <option value="false">No</option>
+      </select>
+    </label>
+    <button onclick="createTestimonial()">Create Testimonial</button>
+
+    <h4>Create Response:</h4>
+    <pre id="testimonialCreateOutput"></pre>
+
+    <button onclick="listTestimonialsAdmin()">List Testimonials (Admin)</button>
+    <button onclick="listTestimonialsPublic()">List Testimonials (Public)</button>
+
+    <h4>Admin Testimonials:</h4>
+    <pre id="testimonialAdminListOutput"></pre>
+
+    <h4>Public Testimonials:</h4>
+    <pre id="testimonialPublicListOutput"></pre>
+  </div>
+
+  <script>
+    const BASE_URL = 'http://localhost:5000';
+    let token = '';
+    let salesChart = null;
+
+    function setToken(t) {
+      token = t;
+      document.getElementById('tokenOutput').textContent = t || '(no token)';
+    }
+
+    function togglePasswordVisibility() {
+      const pwdInput = document.getElementById('loginPassword');
+      const isChecked = document.getElementById('togglePassword').checked;
+      pwdInput.type = isChecked ? 'text' : 'password';
+    }
+
+    async function login() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById('tokenOutput').textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        setToken(data.token);
+      } catch (err) {
+        document.getElementById('tokenOutput').textContent = err.message;
+      }
+    }
+
+    async function createInventoryCategory() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+      const name = document.getElementById('catName').value;
+      const description = document.getElementById('catDescription').value;
+      const sortOrder = Number(document.getElementById('catSortOrder').value || 0);
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/categories`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name,
+            module: 'inventory',
+            parentId: null,
+            description,
+            isActive: true,
+            sortOrder
+          })
+        });
+        const data = await res.json();
+        document.getElementById('catCreateOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('catCreateOutput').textContent = err.message;
+      }
+    }
+
+    async function listInventoryCategories() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+      try {
+        const res = await fetch(`${BASE_URL}/api/categories?module=inventory&parentId=null`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await res.json();
+        document.getElementById('catListOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('catListOutput').textContent = err.message;
+      }
+    }
+
+    async function createInventorySubcategory() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+      const parentId = document.getElementById('subParentId').value.trim();
+      const name = document.getElementById('subName').value;
+      const description = '';
+      const sortOrder = 0;
+
+      if (!parentId) {
+        alert('Please paste parentId (category _id) first');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/subcategories/${parentId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name,
+            description,
+            isActive: true,
+            sortOrder
+          })
+        });
+        const data = await res.json();
+        document.getElementById('subCreateOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('subCreateOutput').textContent = err.message;
+      }
+    }
+
+    async function listInventorySubcategories() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+      const parentId = document.getElementById('subListParentId').value.trim();
+      if (!parentId) {
+        alert('Please paste parentId first');
+        return;
+      }
+      try {
+        const res = await fetch(`${BASE_URL}/api/subcategories/${parentId}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await res.json();
+        document.getElementById('subListOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('subListOutput').textContent = err.message;
+      }
+    }
+
+    function isValidCssColor(color) {
+      if (!color) {
+        return false;
+      }
+      const el = document.createElement('span');
+      el.style.color = '';
+      el.style.color = color;
+      return el.style.color !== '';
+    }
+
+    function buildVariantsFromInputs(basePrice, defaultStock) {
+      const sizesRaw = document.getElementById('prodSizes').value || '';
+      const colorsRaw = document.getElementById('prodColors').value || '';
+
+      const sizes = sizesRaw
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      const colors = colorsRaw
+        .split(',')
+        .map((c) => c.trim())
+        .filter((c) => c.length > 0);
+
+      const variants = [];
+
+      if (sizes.length === 0 && colors.length === 0) {
+        return variants;
+      }
+
+      if (sizes.length === 0) {
+        colors.forEach((color) => {
+          variants.push({
+            size: '',
+            color,
+            price: basePrice,
+            stock: defaultStock,
+          });
+        });
+        return variants;
+      }
+
+      if (colors.length === 0) {
+        sizes.forEach((size) => {
+          variants.push({
+            size,
+            color: '',
+            price: basePrice,
+            stock: defaultStock,
+          });
+        });
+        return variants;
+      }
+
+      sizes.forEach((size) => {
+        colors.forEach((color) => {
+          variants.push({
+            size,
+            color,
+            price: basePrice,
+            stock: defaultStock,
+          });
+        });
+      });
+
+      return variants;
+    }
+
+    async function createProductWithVariants() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const name = document.getElementById('prodName').value;
+      const description = document.getElementById('prodDescription').value;
+      const price = Number(document.getElementById('prodPrice').value || 0);
+      const discountType = document.getElementById('prodDiscountType').value;
+      const discountValue = Number(document.getElementById('prodDiscountValue').value || 0);
+      const offerStartRaw = document.getElementById('prodOfferStart').value;
+      const offerEndRaw = document.getElementById('prodOfferEnd').value;
+      const offerDescription = document.getElementById('prodOfferDescription').value;
+      const category = document.getElementById('prodCategoryId').value.trim() || null;
+      const subcategory = document.getElementById('prodSubcategoryId').value.trim() || null;
+      const defaultStock = Number(document.getElementById('prodVariantStock').value || 0);
+
+      const colorsRaw = document.getElementById('prodColors').value || '';
+      const colors = colorsRaw
+        .split(',')
+        .map((c) => c.trim())
+        .filter((c) => c.length > 0);
+
+      const invalidColors = colors.filter((c) => !isValidCssColor(c));
+
+      if (invalidColors.length > 0) {
+        alert(
+          'Invalid color value(s): ' +
+            invalidColors.join(', ') +
+            '. Please enter valid HTML color names (e.g. red, blue) or hex codes (e.g. #ff0000).'
+        );
+        return;
+      }
+
+      const variants = buildVariantsFromInputs(price, defaultStock);
+
+      const offerStart = offerStartRaw ? new Date(offerStartRaw).toISOString() : null;
+      const offerEnd = offerEndRaw ? new Date(offerEndRaw).toISOString() : null;
+
+      const payload = {
+        name,
+        description,
+        price,
+        discountType,
+        discountValue,
+        offerStart,
+        offerEnd,
+        offerDescription,
+        category,
+        subcategory,
+        isActive: true,
+      };
+
+      if (variants.length > 0) {
+        payload.variants = variants;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/products`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        document.getElementById('prodCreateOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('prodCreateOutput').textContent = err.message;
+      }
+    }
+
+    async function listProducts() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/products`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+        document.getElementById('prodListOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('prodListOutput').textContent = err.message;
+      }
+    }
+
+    async function listOrders() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const statusSelect = document.getElementById('orderStatusFilter');
+      const status = statusSelect ? statusSelect.value.trim() : '';
+
+      let url = `${BASE_URL}/api/orders`;
+      if (status) {
+        url += `?status=${encodeURIComponent(status)}`;
+      }
+
+      try {
+        const res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+        document.getElementById('orderListOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('orderListOutput').textContent = err.message;
+      }
+    }
+
+    async function updateOrderStatus() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const orderIdInput = document.getElementById('orderStatusOrderId');
+      const statusSelect = document.getElementById('orderStatusNewStatus');
+
+      const orderId = orderIdInput ? orderIdInput.value.trim() : '';
+      const status = statusSelect ? statusSelect.value.trim() : '';
+
+      if (!orderId) {
+        alert('Please enter order ID');
+        return;
+      }
+
+      if (!status) {
+        alert('Please select new status');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/orders/${orderId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status }),
+        });
+        const data = await res.json();
+        document.getElementById('orderStatusOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('orderStatusOutput').textContent = err.message;
+      }
+    }
+
+    async function requestOrderReturn() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const orderIdInput = document.getElementById('orderReturnRequestOrderId');
+      const reasonInput = document.getElementById('orderReturnReason');
+      const refundAmountInput = document.getElementById('orderReturnRefundAmount');
+
+      const orderId = orderIdInput ? orderIdInput.value.trim() : '';
+      const reason = reasonInput ? reasonInput.value.trim() : '';
+      const refundAmountRaw = refundAmountInput ? refundAmountInput.value.trim() : '';
+
+      if (!orderId) {
+        alert('Please enter order ID');
+        return;
+      }
+
+      const payload = {};
+      if (reason) {
+        payload.reason = reason;
+      }
+      if (refundAmountRaw !== '') {
+        const parsedAmount = Number(refundAmountRaw);
+        if (Number.isNaN(parsedAmount)) {
+          alert('Invalid refund amount');
+          return;
+        }
+        payload.refundAmount = parsedAmount;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/orders/${orderId}/return-request`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        document.getElementById('orderReturnRequestOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('orderReturnRequestOutput').textContent = err.message;
+      }
+    }
+
+    async function approveOrderReturn() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const orderIdInput = document.getElementById('orderReturnApproveOrderId');
+      const refundAmountInput = document.getElementById('orderReturnApproveRefundAmount');
+      const notesInput = document.getElementById('orderReturnApproveNotes');
+
+      const orderId = orderIdInput ? orderIdInput.value.trim() : '';
+      const refundAmountRaw = refundAmountInput ? refundAmountInput.value.trim() : '';
+      const notes = notesInput ? notesInput.value.trim() : '';
+
+      if (!orderId) {
+        alert('Please enter order ID');
+        return;
+      }
+
+      const payload = {};
+      if (refundAmountRaw !== '') {
+        const parsedAmount = Number(refundAmountRaw);
+        if (Number.isNaN(parsedAmount)) {
+          alert('Invalid refund amount');
+          return;
+        }
+        payload.refundAmount = parsedAmount;
+      }
+      if (notes) {
+        payload.notes = notes;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/orders/${orderId}/return-approve`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        document.getElementById('orderReturnApproveOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('orderReturnApproveOutput').textContent = err.message;
+      }
+    }
+
+    async function processOrderRefund() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const orderIdInput = document.getElementById('orderRefundOrderId');
+      const refundAmountInput = document.getElementById('orderRefundAmount');
+      const notesInput = document.getElementById('orderRefundNotes');
+
+      const orderId = orderIdInput ? orderIdInput.value.trim() : '';
+      const refundAmountRaw = refundAmountInput ? refundAmountInput.value.trim() : '';
+      const notes = notesInput ? notesInput.value.trim() : '';
+
+      if (!orderId) {
+        alert('Please enter order ID');
+        return;
+      }
+
+      const payload = {};
+      if (refundAmountRaw !== '') {
+        const parsedAmount = Number(refundAmountRaw);
+        if (Number.isNaN(parsedAmount)) {
+          alert('Invalid refund amount');
+          return;
+        }
+        payload.refundAmount = parsedAmount;
+      }
+      if (notes) {
+        payload.notes = notes;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/orders/${orderId}/refund`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        document.getElementById('orderRefundOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('orderRefundOutput').textContent = err.message;
+      }
+    }
+
+    async function createCoupon() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const code = document.getElementById('couponCode').value.trim();
+      const description = document.getElementById('couponDescription').value;
+      const discountType = document.getElementById('couponDiscountType').value;
+      const discountValue = Number(document.getElementById('couponDiscountValue').value || 0);
+      const minOrderAmountRaw = document.getElementById('couponMinOrderAmount').value;
+      const maxDiscountAmountRaw = document.getElementById('couponMaxDiscountAmount').value;
+      const startDateRaw = document.getElementById('couponStartDate').value;
+      const endDateRaw = document.getElementById('couponEndDate').value;
+      const usageLimitRaw = document.getElementById('couponUsageLimit').value;
+      const isActiveValue = document.getElementById('couponIsActive').value;
+
+      if (!code) {
+        alert('Please enter coupon code');
+        return;
+      }
+
+      const payload = {
+        code,
+        description,
+        discountType,
+        discountValue,
+      };
+
+      if (minOrderAmountRaw !== '') {
+        payload.minOrderAmount = Number(minOrderAmountRaw);
+      }
+      if (maxDiscountAmountRaw !== '') {
+        payload.maxDiscountAmount = Number(maxDiscountAmountRaw);
+      }
+      if (startDateRaw) {
+        payload.startDate = new Date(startDateRaw).toISOString();
+      }
+      if (endDateRaw) {
+        payload.endDate = new Date(endDateRaw).toISOString();
+      }
+      if (usageLimitRaw !== '') {
+        payload.usageLimit = Number(usageLimitRaw);
+      }
+      if (isActiveValue === 'true' || isActiveValue === 'false') {
+        payload.isActive = isActiveValue === 'true';
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/coupons`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        document.getElementById('couponCreateOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('couponCreateOutput').textContent = err.message;
+      }
+    }
+
+    async function validateCoupon() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const codeInput = document.getElementById('couponValidateCode');
+      const orderTotalInput = document.getElementById('couponValidateOrderTotal');
+
+      const code = codeInput ? codeInput.value.trim() : '';
+      const orderTotalRaw = orderTotalInput ? orderTotalInput.value.trim() : '';
+
+      if (!code) {
+        alert('Please enter coupon code');
+        return;
+      }
+
+      if (!orderTotalRaw) {
+        alert('Please enter order total');
+        return;
+      }
+
+      const orderTotal = Number(orderTotalRaw);
+
+      if (Number.isNaN(orderTotal) || orderTotal <= 0) {
+        alert('Invalid order total');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/coupons/validate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ code, orderTotal }),
+        });
+        const data = await res.json();
+        document.getElementById('couponValidateOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('couponValidateOutput').textContent = err.message;
+      }
+    }
+
+    async function getFlashSales() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/products/flash-sales`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+        document.getElementById('flashSalesOutput').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('flashSalesOutput').textContent = err.message;
+      }
+    }
+
+    async function loadSalesAnalytics() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const fromInput = document.getElementById('analyticsFrom');
+      const toInput = document.getElementById('analyticsTo');
+      const groupBySelect = document.getElementById('analyticsGroupBy');
+
+      const from = fromInput ? fromInput.value : '';
+      const to = toInput ? toInput.value : '';
+      const groupBy = groupBySelect ? groupBySelect.value : 'day';
+
+      const params = new URLSearchParams();
+      if (groupBy) {
+        params.append('groupBy', groupBy);
+      }
+      if (from) {
+        params.append('from', from);
+      }
+      if (to) {
+        params.append('to', to);
+      }
+
+      const url = `${BASE_URL}/api/orders/analytics/sales?${params.toString()}`;
+
+      try {
+        const res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+
+        const rawOutputEl = document.getElementById('salesAnalyticsRaw');
+        if (rawOutputEl) {
+          rawOutputEl.textContent = JSON.stringify(data, null, 2);
+        }
+
+        const labels = Array.isArray(data) ? data.map((item) => item.date) : [];
+        const salesValues = Array.isArray(data) ? data.map((item) => item.totalSales) : [];
+        const orderCounts = Array.isArray(data) ? data.map((item) => item.orderCount) : [];
+
+        const canvas = document.getElementById('salesChart');
+        if (!canvas) {
+          return;
+        }
+        const ctx = canvas.getContext('2d');
+
+        if (salesChart) {
+          salesChart.destroy();
+        }
+
+        salesChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Total Sales',
+                data: salesValues,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.2,
+                yAxisID: 'y',
+              },
+              {
+                label: 'Order Count',
+                data: orderCounts,
+                borderColor: 'rgba(255, 159, 64, 1)',
+                backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                tension: 0.2,
+                yAxisID: 'y1',
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            interaction: {
+              mode: 'index',
+              intersect: false,
+            },
+            stacked: false,
+            scales: {
+              y: {
+                type: 'linear',
+                position: 'left',
+                title: {
+                  display: true,
+                  text: 'Sales Amount',
+                },
+              },
+              y1: {
+                type: 'linear',
+                position: 'right',
+                grid: {
+                  drawOnChartArea: false,
+                },
+                title: {
+                  display: true,
+                  text: 'Orders',
+                },
+              },
+            },
+          },
+        });
+      } catch (err) {
+        const rawOutputEl = document.getElementById('salesAnalyticsRaw');
+        if (rawOutputEl) {
+          rawOutputEl.textContent = err.message;
+        }
+      }
+    }
+
+    async function loadBestSellingProducts() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const fromInput = document.getElementById('bestsellerFrom');
+      const toInput = document.getElementById('bestsellerTo');
+      const sortBySelect = document.getElementById('bestsellerSortBy');
+      const limitInput = document.getElementById('bestsellerLimit');
+
+      const from = fromInput ? fromInput.value : '';
+      const to = toInput ? toInput.value : '';
+      const sortBy = sortBySelect ? sortBySelect.value : 'quantity';
+      const limitRaw = limitInput ? limitInput.value : '';
+      const limit = Number(limitRaw) > 0 ? Number(limitRaw) : 10;
+
+      const params = new URLSearchParams();
+      params.append('sortBy', sortBy === 'revenue' ? 'revenue' : 'quantity');
+      params.append('limit', String(limit));
+      if (from) {
+        params.append('from', from);
+      }
+      if (to) {
+        params.append('to', to);
+      }
+
+      const url = `${BASE_URL}/api/orders/analytics/best-selling-products?${params.toString()}`;
+
+      try {
+        const res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+
+        const rawOutputEl = document.getElementById('bestsellerRaw');
+        if (rawOutputEl) {
+          rawOutputEl.textContent = JSON.stringify(data, null, 2);
+        }
+
+        const tbody = document.getElementById('bestsellerTableBody');
+        if (tbody) {
+          tbody.innerHTML = '';
+
+          if (Array.isArray(data)) {
+            data.forEach((item, index) => {
+              const tr = document.createElement('tr');
+
+              const tdIndex = document.createElement('td');
+              tdIndex.textContent = String(index + 1);
+              tr.appendChild(tdIndex);
+
+              const tdId = document.createElement('td');
+              tdId.textContent = item.productId || '';
+              tr.appendChild(tdId);
+
+              const tdName = document.createElement('td');
+              tdName.textContent = item.productName || '';
+              tr.appendChild(tdName);
+
+              const tdQty = document.createElement('td');
+              tdQty.textContent = item.totalQuantity != null ? String(item.totalQuantity) : '0';
+              tr.appendChild(tdQty);
+
+              const tdRevenue = document.createElement('td');
+              tdRevenue.textContent = item.totalRevenue != null ? String(item.totalRevenue) : '0';
+              tr.appendChild(tdRevenue);
+
+              const tdOrders = document.createElement('td');
+              tdOrders.textContent = item.orderCount != null ? String(item.orderCount) : '0';
+              tr.appendChild(tdOrders);
+
+              tbody.appendChild(tr);
+            });
+          }
+        }
+      } catch (err) {
+        const rawOutputEl = document.getElementById('bestsellerRaw');
+        if (rawOutputEl) {
+          rawOutputEl.textContent = err.message;
+        }
+      }
+    }
+
+    async function loadLowStockProducts() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const thresholdInput = document.getElementById('lowStockThreshold');
+      const includeInactiveSelect = document.getElementById('lowStockIncludeInactive');
+      const limitInput = document.getElementById('lowStockLimit');
+
+      const thresholdRaw = thresholdInput ? thresholdInput.value : '';
+      const includeInactiveValue = includeInactiveSelect ? includeInactiveSelect.value : 'false';
+      const limitRaw = limitInput ? limitInput.value : '';
+
+      const threshold = Number(thresholdRaw);
+      const limit = Number(limitRaw) > 0 ? Number(limitRaw) : 50;
+
+      const params = new URLSearchParams();
+      if (Number.isFinite(threshold) && threshold >= 0) {
+        params.append('threshold', String(threshold));
+      }
+      params.append('includeInactive', includeInactiveValue === 'true' ? 'true' : 'false');
+      params.append('limit', String(limit));
+
+      const url = `${BASE_URL}/api/products/low-stock?${params.toString()}`;
+
+      try {
+        const res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+
+        const rawOutputEl = document.getElementById('lowStockRaw');
+        if (rawOutputEl) {
+          rawOutputEl.textContent = JSON.stringify(data, null, 2);
+        }
+
+        const tbody = document.getElementById('lowStockTableBody');
+        if (tbody) {
+          tbody.innerHTML = '';
+
+          if (Array.isArray(data)) {
+            data.forEach((item, index) => {
+              const tr = document.createElement('tr');
+
+              const tdIndex = document.createElement('td');
+              tdIndex.textContent = String(index + 1);
+              tr.appendChild(tdIndex);
+
+              const tdId = document.createElement('td');
+              tdId.textContent = item._id || item.productId || '';
+              tr.appendChild(tdId);
+
+              const tdName = document.createElement('td');
+              tdName.textContent = item.name || item.productName || '';
+              tr.appendChild(tdName);
+
+              const tdStock = document.createElement('td');
+              tdStock.textContent = item.stock != null ? String(item.stock) : '0';
+              tr.appendChild(tdStock);
+
+              const tdActive = document.createElement('td');
+              tdActive.textContent = item.isActive ? 'Yes' : 'No';
+              tr.appendChild(tdActive);
+
+              const tdCategory = document.createElement('td');
+              tdCategory.textContent = item.category && item.category.name ? item.category.name : '';
+              tr.appendChild(tdCategory);
+
+              const tdSubcategory = document.createElement('td');
+              tdSubcategory.textContent = item.subcategory && item.subcategory.name ? item.subcategory.name : '';
+              tr.appendChild(tdSubcategory);
+
+              tbody.appendChild(tr);
+            });
+          }
+        }
+      } catch (err) {
+        const rawOutputEl = document.getElementById('lowStockRaw');
+        if (rawOutputEl) {
+          rawOutputEl.textContent = err.message;
+        }
+      }
+    }
+
+    async function createBanner() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const titleInput = document.getElementById('bannerTitle');
+      const subtitleInput = document.getElementById('bannerSubtitle');
+      const imageUrlInput = document.getElementById('bannerImageUrl');
+      const linkUrlInput = document.getElementById('bannerLinkUrl');
+      const sortOrderInput = document.getElementById('bannerSortOrder');
+      const startDateInput = document.getElementById('bannerStartDate');
+      const endDateInput = document.getElementById('bannerEndDate');
+      const isActiveSelect = document.getElementById('bannerIsActive');
+
+      const title = titleInput ? titleInput.value.trim() : '';
+      const subtitle = subtitleInput ? subtitleInput.value.trim() : '';
+      const imageUrl = imageUrlInput ? imageUrlInput.value.trim() : '';
+      const linkUrl = linkUrlInput ? linkUrlInput.value.trim() : '';
+      const sortOrderRaw = sortOrderInput ? sortOrderInput.value : '';
+      const startDateRaw = startDateInput ? startDateInput.value : '';
+      const endDateRaw = endDateInput ? endDateInput.value : '';
+      const isActiveValue = isActiveSelect ? isActiveSelect.value : 'true';
+
+      if (!title || !imageUrl) {
+        alert('Please enter at least title and image URL');
+        return;
+      }
+
+      const payload = {
+        title,
+        subtitle,
+        imageUrl,
+      };
+
+      if (linkUrl) {
+        payload.linkUrl = linkUrl;
+      }
+      if (sortOrderRaw !== '') {
+        payload.sortOrder = Number(sortOrderRaw);
+      }
+      if (startDateRaw) {
+        payload.startDate = new Date(startDateRaw).toISOString();
+      }
+      if (endDateRaw) {
+        payload.endDate = new Date(endDateRaw).toISOString();
+      }
+      if (isActiveValue === 'true' || isActiveValue === 'false') {
+        payload.isActive = isActiveValue === 'true';
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/banners`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        const out = document.getElementById('bannerCreateOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('bannerCreateOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function listBanners() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/banners`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+        const out = document.getElementById('bannerListOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('bannerListOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function listActiveBanners() {
+      try {
+        const res = await fetch(`${BASE_URL}/api/banners/active`);
+        const data = await res.json();
+        const out = document.getElementById('bannerActiveOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('bannerActiveOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function createBlog() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const titleInput = document.getElementById('blogTitle');
+      const slugInput = document.getElementById('blogSlug');
+      const excerptInput = document.getElementById('blogExcerpt');
+      const imageUrlInput = document.getElementById('blogImageUrl');
+      const tagsInput = document.getElementById('blogTags');
+      const authorNameInput = document.getElementById('blogAuthorName');
+      const contentInput = document.getElementById('blogContent');
+      const isPublishedSelect = document.getElementById('blogIsPublished');
+      const publishedAtInput = document.getElementById('blogPublishedAt');
+      const sortOrderInput = document.getElementById('blogSortOrder');
+
+      const title = titleInput ? titleInput.value.trim() : '';
+      const slug = slugInput ? slugInput.value.trim() : '';
+      const excerpt = excerptInput ? excerptInput.value.trim() : '';
+      const imageUrl = imageUrlInput ? imageUrlInput.value.trim() : '';
+      const tagsRaw = tagsInput ? tagsInput.value : '';
+      const authorName = authorNameInput ? authorNameInput.value.trim() : '';
+      const content = contentInput ? contentInput.value.trim() : '';
+      const isPublishedValue = isPublishedSelect ? isPublishedSelect.value : 'false';
+      const publishedAtRaw = publishedAtInput ? publishedAtInput.value : '';
+      const sortOrderRaw = sortOrderInput ? sortOrderInput.value : '';
+
+      if (!title || !content) {
+        alert('Please enter at least title and content');
+        return;
+      }
+
+      const payload = {
+        title,
+        excerpt,
+        content,
+        imageUrl,
+        authorName,
+      };
+
+      if (slug) {
+        payload.slug = slug;
+      }
+
+      if (tagsRaw) {
+        payload.tags = tagsRaw
+          .split(',')
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0);
+      }
+
+      if (isPublishedValue === 'true' || isPublishedValue === 'false') {
+        payload.isPublished = isPublishedValue === 'true';
+      }
+
+      if (publishedAtRaw) {
+        payload.publishedAt = new Date(publishedAtRaw).toISOString();
+      }
+
+      if (sortOrderRaw !== '') {
+        payload.sortOrder = Number(sortOrderRaw);
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/blogs`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        const out = document.getElementById('blogCreateOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('blogCreateOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function listBlogsAdmin() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/blogs`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+        const out = document.getElementById('blogAdminListOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('blogAdminListOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function listBlogsPublic() {
+      try {
+        const res = await fetch(`${BASE_URL}/api/blogs/public`);
+        const data = await res.json();
+        const out = document.getElementById('blogPublicListOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('blogPublicListOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function createTestimonial() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      const nameInput = document.getElementById('testimonialCustomerName');
+      const titleInput = document.getElementById('testimonialTitle');
+      const messageInput = document.getElementById('testimonialMessage');
+      const ratingInput = document.getElementById('testimonialRating');
+      const imageUrlInput = document.getElementById('testimonialImageUrl');
+      const sortOrderInput = document.getElementById('testimonialSortOrder');
+      const isPublishedSelect = document.getElementById('testimonialIsPublished');
+
+      const customerName = nameInput ? nameInput.value.trim() : '';
+      const title = titleInput ? titleInput.value.trim() : '';
+      const message = messageInput ? messageInput.value.trim() : '';
+      const ratingRaw = ratingInput ? ratingInput.value : '';
+      const imageUrl = imageUrlInput ? imageUrlInput.value.trim() : '';
+      const sortOrderRaw = sortOrderInput ? sortOrderInput.value : '';
+      const isPublishedValue = isPublishedSelect ? isPublishedSelect.value : 'true';
+
+      if (!customerName || !message) {
+        alert('Please enter at least customer name and message');
+        return;
+      }
+
+      const payload = {
+        customerName,
+        title,
+        message,
+        imageUrl,
+      };
+
+      const rating = Number(ratingRaw);
+      if (Number.isFinite(rating) && rating >= 1 && rating <= 5) {
+        payload.rating = rating;
+      }
+
+      if (sortOrderRaw !== '') {
+        payload.sortOrder = Number(sortOrderRaw);
+      }
+
+      if (isPublishedValue === 'true' || isPublishedValue === 'false') {
+        payload.isPublished = isPublishedValue === 'true';
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/testimonials`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        const out = document.getElementById('testimonialCreateOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('testimonialCreateOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function listTestimonialsAdmin() {
+      if (!token) {
+        alert('Please login first to get token');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/testimonials`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await res.json();
+        const out = document.getElementById('testimonialAdminListOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('testimonialAdminListOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+    async function listTestimonialsPublic() {
+      try {
+        const res = await fetch(`${BASE_URL}/api/testimonials/public`);
+        const data = await res.json();
+        const out = document.getElementById('testimonialPublicListOutput');
+        if (out) {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (err) {
+        const out = document.getElementById('testimonialPublicListOutput');
+        if (out) {
+          out.textContent = err.message;
+        }
+      }
+    }
+
+  </script>
+</body>
+</html>
